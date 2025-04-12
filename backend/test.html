@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Test</title>
+</head>
+<body>
+    <img id="video" style="width: 640px; height: 480px;"/>
+    <script>
+        const ws = new WebSocket('ws://localhost:8000/ws/camera/0');
+        const img = document.getElementById('video');
+        
+        ws.onmessage = function(event) {
+            const blob = new Blob([event.data], {type: 'image/jpeg'});
+            img.src = URL.createObjectURL(blob);
+        };
+    </script>
+</body>
+</html>

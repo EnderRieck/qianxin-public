@@ -1,0 +1,25 @@
+﻿# 基础依赖
+flask==2.3.3
+flask-cors==4.0.0
+flask-socketio==5.3.5
+werkzeug==2.3.7
+gunicorn==21.2.0
+python-socketio==5.9.0
+eventlet==0.33.3
+
+# API请求
+requests==2.31.0
+
+# 图像处理
+
+numpy==1.26.0
+ultralytics==8.0.0  # YOLO模型
+pillow==10.0.1
+
+# 文件监控
+watchdog==6.0.0
+
+# 工具
+python-dotenv==1.0.0
+tqdm==4.66.1
+future==0.18.3
