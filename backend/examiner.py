@@ -55,31 +55,57 @@ def validate_results(results):
     
     return True
 
-def detect_fall(head, foot, hf_distance, last_fall_moment):
-    """检测摔倒"""
-    current_time = time.time()
-    if current_time - last_fall_moment <= INTERVAL:
-        return False, ""
-    
-    # 头部运动距离
-    if head[0] is not None and head[-1] is not None:
-        move_distance = y_dis(head[0], head[-1])
-    else:
-        move_distance = 0
+class PersonTracker:
+    def __init__(self, person_id):
+        self.person_id = person_id
+        self.head = []
+        self.foot = []
+        self.hf_distance = 0
+        self.last_fall_moment = 0
+        self.is_recording = False
+        self.fall_record = []
 
-    is_falling = (
-        (move_distance >= RELATIVE_DISTANCE * hf_distance and hf_distance != 0)
-    )
-    
-    if is_falling:
-        logging.warning("DETECTED FALLING!!!!!")
+    def update_positions(self, head_pos, foot_pos):
+        self.head.append(head_pos)
+        self.foot.append(foot_pos)
+        if len(self.head) > FPS_DEFAULT:
+            del self.head[0]
+            del self.foot[0]
+
+    def detect_fall(self):
+        """检测摔倒"""
+        current_time = time.time()
+        if current_time - self.last_fall_moment <= INTERVAL:
+            return False, ""
         
-        record = time.strftime("%Y%m%d-%H-%M-%S", time.localtime(current_time))
-        return True, record
-    
-    return False, ""
+        # 头部运动距离
+        if self.head[0] is not None and self.head[-1] is not None:
+            move_distance = y_dis(self.head[0], self.head[-1])
+        else:
+            move_distance = 0
 
-def record_fall_frames(record_time, user, frames, fps):
+        is_falling = (
+            (move_distance >= RELATIVE_DISTANCE * self.hf_distance and self.hf_distance != 0)
+        )
+        
+        if is_falling:
+            logging.warning(f"DETECTED FALLING for person {self.person_id}!!!!!")
+            record = time.strftime("%Y%m%d-%H-%M-%S", time.localtime(current_time))
+            return True, record
+        
+        return False, ""
+
+    def update_hf_distance(self):
+        """更新头脚间距"""
+        if self.head[-1] is not None and self.foot[-1] is not None:
+            if len(self.head) == 1 or self.hf_distance == 0:
+                self.hf_distance = distance(self.head[-1], self.foot[-1])
+            else:
+                self.hf_distance = (self.hf_distance + distance(self.head[-1], self.foot[-1])) / 2
+        else:
+            self.hf_distance = 0
+
+def record_fall_frames(record_time, user, frames, fps, person_id):
     """记录摔倒相关帧"""
     # 检查frames列表是否有足够的长度
     if len(frames) < fps:
@@ -108,7 +134,7 @@ def record_fall_frames(record_time, user, frames, fps):
     
     return [
         record_time,
-        user,
+        f"{user}_{person_id}",  # 添加person_id以区分不同人
         result_frames[0],  # 摔倒前1秒
         result_frames[1],  # 摔倒前0.5秒
         result_frames[2]   # 摔倒时刻
@@ -145,18 +171,9 @@ def examiner(fqueue, rqueue):
 
     logging.info(f"FPS now is: {fps}")
 
-    is_recording = False  # 是否正在记录摔倒
-
-    # 摔倒的格式化时间，用于添加记录
-    record = ""
-    fall_record = []
-    
-    head = []
-    foot = []
+    # 用于跟踪每个人的状态
+    person_trackers = {}
     frames = []
-    
-    hf_distance = 0
-    last_fall_moment = 0
 
     # 遍历视频帧
     while cap.isOpened():
@@ -166,15 +183,13 @@ def examiner(fqueue, rqueue):
                 loop_video()
                 continue
             else:
-                # logging.info("等待新帧...")
-                # time.sleep(0.1)  # 短暂休眠，避免CPU占用过高
                 continue  # 对于hikCamera，继续尝试获取新帧
 
         frames.append(frame)
         if len(frames) > int(fps):
             del frames[0]
 
-        results = model.track(frame)
+        results = model.track(frame, persist=True)
         
         # 先显示图像
         if len(results) > 0:
@@ -185,65 +200,59 @@ def examiner(fqueue, rqueue):
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break
 
-        # 记录头部和脚部位置，无检测时标记为 None
-        if not validate_results(results):
-            head.append(None)
-            foot.append(None)
-        else:
-            xy = results[0].keypoints.xy
-            kpts = xy[0].cpu().numpy()
+        if len(results) > 0 and hasattr(results[0], "boxes") and results[0].boxes is not None:
+            # 获取所有检测到的人的ID
+            current_ids = results[0].boxes.id.cpu().numpy().astype(int) if results[0].boxes.id is not None else []
             
-            head_position = [int(kpts[0][0]), int(kpts[0][1])]
-            if head_position[0] == 0 and head_position[1] == 0:
-                head.append(None)
-            else:
-                head.append(head_position)
-            
-            foot_position1 = [int(kpts[15][0]), int(kpts[15][1])]
-            foot_position2 = [int(kpts[16][0]), int(kpts[16][1])]
-            
-            if ((foot_position1[0] == 0 and foot_position1[1] == 0) or 
-                (foot_position2[0] == 0 and foot_position2[1] == 0)):
-                foot.append(None)
-            else:
-                # 如果两个脚部位置都有效，选择距离头部最远的
-                foot.append(max(foot_position1, foot_position2, 
-                              key=lambda x: distance(x, head_position)))
-         
-        
-        if len(head) > fps:
-            del head[0]
-            del foot[0]
-
-        if is_recording == True and time.time()-last_fall_moment >= 0.5:
-            is_recording = False
-            fall_record.append(frame)
-            rqueue.put(fall_record)
-            logging.info("Finish Record")
-            logging.info(f"Queue size now is: {rqueue.qsize()}")
-            fall_record = []
-
-        # 检测是否摔倒
-        is_fall, record = detect_fall(head, foot, hf_distance, last_fall_moment)
-        if is_fall:
-            last_fall_moment = time.time()
-            logging.info(record)
-            is_recording = True
-            
-            # 记录摔倒前1、0.5秒以及摔倒时刻的图片
-            fall_record = record_fall_frames(record, USER, frames, fps)
-            logging.info("Start Record")
-            head = []
-            foot = []
-        else:
-            # 更新头脚间距 hf_distance，仅在当前帧检测到头部和脚部时更新
-            if head[-1] is not None and foot[-1] is not None:
-                if len(head) == 1 or hf_distance == 0:
-                    hf_distance = distance(head[-1], foot[-1])
-                else:
-                    hf_distance = (hf_distance + distance(head[-1], foot[-1])) / 2
-            else :
-                hf_distance = 0
+            # 更新每个人的状态
+            for i, person_id in enumerate(current_ids):
+                if person_id not in person_trackers:
+                    person_trackers[person_id] = PersonTracker(person_id)
+                
+                tracker = person_trackers[person_id]
+                
+                # 获取关键点
+                if hasattr(results[0], "keypoints") and results[0].keypoints is not None:
+                    kpts = results[0].keypoints.xy[i].cpu().numpy()
+                    
+                    # 获取头部位置
+                    head_position = [int(kpts[0][0]), int(kpts[0][1])]
+                    if head_position[0] == 0 and head_position[1] == 0:
+                        head_position = None
+                    
+                    # 获取脚部位置
+                    foot_position1 = [int(kpts[15][0]), int(kpts[15][1])]
+                    foot_position2 = [int(kpts[16][0]), int(kpts[16][1])]
+                    
+                    if ((foot_position1[0] == 0 and foot_position1[1] == 0) or 
+                        (foot_position2[0] == 0 and foot_position2[1] == 0)):
+                        foot_position = None
+                    else:
+                        # 如果两个脚部位置都有效，选择距离头部最远的
+                        foot_position = max(foot_position1, foot_position2, 
+                                         key=lambda x: distance(x, head_position) if head_position is not None else 0)
+                    
+                    tracker.update_positions(head_position, foot_position)
+                    tracker.update_hf_distance()
+                    
+                    # 检测摔倒
+                    is_fall, record = tracker.detect_fall()
+                    if is_fall:
+                        tracker.last_fall_moment = time.time()
+                        logging.info(f"Fall detected for person {person_id}: {record}")
+                        tracker.is_recording = True
+                        tracker.fall_record = record_fall_frames(record, USER, frames, fps, person_id)
+                        logging.info("Start Record")
+                        tracker.head = []
+                        tracker.foot = []
+                    
+                    # 处理记录
+                    if tracker.is_recording and time.time() - tracker.last_fall_moment >= 0.5:
+                        tracker.is_recording = False
+                        rqueue.put(tracker.fall_record)
+                        logging.info(f"Finish Record for person {person_id}")
+                        logging.info(f"Queue size now is: {rqueue.qsize()}")
+                        tracker.fall_record = []
 
         # 将帧转换为JPEG格式的二进制编码
         _, jpg_buffer = cv2.imencode('.jpg', frame)

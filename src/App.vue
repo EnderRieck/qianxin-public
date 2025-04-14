@@ -435,7 +435,7 @@ const initAMapNavigation = async () => {
             font-weight: bold;
             box-shadow: 0 2px 8px rgba(0,0,0,0.15);
             border: 2px solid white;
-          ">起点</div>
+          ">终点</div>
         `,
         offset: new AMap.Pixel(20, -10) // 向上偏移
       }

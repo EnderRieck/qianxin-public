@@ -303,7 +303,7 @@ if __name__ == '__main__':
     dev.SetSDKInitCfg()  # 设置SDK初始化依赖库路径
     dev.hikSDK.NET_DVR_Init()  # 初始化sdk
     dev.GeneralSetting()  # 通用设置，日志，回调函数等
-    dev.LoginDev(ip=b'192.168.1.15', username=b"admin", pwd=b"wy123456")  # 登录设备
+    dev.LoginDev(ip=b'192.168.1.15', username=b"admin", pwd=b"xxx")  # 登录设备
 
     dev.startPlay(playTime=5)  # playTime用于linux环境控制预览时长，windows环境无效
     dev.stopPlay()

@@ -17,11 +17,11 @@ FALL_RECORD_FILE = os.path.join(BASE_DIR, "fall_record.json")
 
 # 视频配置
 VIDEO_DIR = os.path.join(BASE_DIR, "videos")
-TEST_VIDEO = os.path.join(VIDEO_DIR, "fall_test.mp4")  # 测试视频路径
-USE_VIDEO = False  # 是否使用测试视频代替摄像头
+TEST_VIDEO = os.path.join(VIDEO_DIR, "fall-test.mp4")  # 测试视频路径
+USE_VIDEO = True  # 是否使用测试视频代替摄像头
 
 # hikCamera配置
-HIK_CAMERA_ENABLED = False                     # 是否启用海康摄像头模拟
+HIK_CAMERA_ENABLED = False                 # 是否启用海康摄像头模拟
 HIK_OUTPUT_DIR = 'backend/pic/-'           # 海康摄像头输出目录
 HIK_MONITOR_INTERVAL = 1.0                      # 监控间隔(秒)
 
