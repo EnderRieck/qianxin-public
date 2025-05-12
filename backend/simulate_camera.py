@@ -11,9 +11,10 @@ import numpy as np
 import logging
 import argparse
 import sys
+import glob
+from datetime import datetime, timedelta
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import HIK_OUTPUT_DIR, HIK_MONITOR_INTERVAL, FPS_DEFAULT
-from datetime import datetime
 
 # 配置日志
 logging.basicConfig(
@@ -25,7 +26,7 @@ logger = logging.getLogger("HikCameraSimulator")
 class HikCameraGenerator:
     """海康摄像头图片生成器"""
     
-    def __init__(self, output_dir=HIK_OUTPUT_DIR, source=0, interval=0.1):
+    def __init__(self, output_dir=HIK_OUTPUT_DIR, source=0, interval=0.5, max_files=100):
         """
         初始化海康摄像头图片生成器
         
@@ -33,16 +34,33 @@ class HikCameraGenerator:
         - output_dir: 输出目录
         - source: 视频源（摄像头ID或视频文件路径）
         - interval: 图片生成间隔（秒）
+        - max_files: 最大保留文件数
         """
         self.output_dir = output_dir
         self.source = source
         self.interval = interval
+        self.max_files = max_files
         self.is_running = False
         
         # 确保输出目录存在
         os.makedirs(self.output_dir, exist_ok=True)
         
         logger.info(f"海康摄像头图片生成器初始化完成, 输出目录: {self.output_dir}")
+    
+    def cleanup_old_files(self):
+        """清理旧文件，保持目录中文件数量不超过max_files"""
+        try:
+            # 获取所有jpg文件
+            files = glob.glob(os.path.join(self.output_dir, "*.jpg"))
+            if len(files) > self.max_files:
+                # 按修改时间排序
+                files.sort(key=os.path.getmtime)
+                # 删除最旧的文件
+                for file in files[:-self.max_files]:
+                    os.remove(file)
+                    logger.debug(f"删除旧文件: {file}")
+        except Exception as e:
+            logger.error(f"清理文件时发生错误: {e}")
     
     def start(self):
         """启动图片生成器"""
@@ -61,9 +79,16 @@ class HikCameraGenerator:
             return
         
         frame_count = 0
+        last_cleanup_time = time.time()
         
         try:
             while self.is_running:
+                # 定期清理旧文件（每30秒清理一次）
+                current_time = time.time()
+                if current_time - last_cleanup_time > 30:
+                    self.cleanup_old_files()
+                    last_cleanup_time = current_time
+                
                 # 读取一帧
                 ret, frame = cap.read()
                 if not ret:
@@ -76,13 +101,13 @@ class HikCameraGenerator:
                         break
                 
                 # 生成文件名（使用时间戳和帧计数）
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-                filename = f"hik_frame_{timestamp}_{frame_count:06d}.jpg"
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                filename = f"hik_{timestamp}.jpg"
                 filepath = os.path.join(self.output_dir, filename)
                 
                 # 保存图片
                 cv2.imwrite(filepath, frame)
-                logger.info(f"生成图片: {filename}")
+                logger.debug(f"生成图片: {filename}")
                 
                 # 显示图片
                 cv2.imshow("HikCamera Generator", frame)
@@ -115,21 +140,31 @@ def main():
     """主函数"""
     parser = argparse.ArgumentParser(description="海康摄像头图片生成器")
     parser.add_argument("--source", type=str, default="0", help="视频源（摄像头ID或视频文件路径）")
-    parser.add_argument("--interval", type=float, default=0.1, help="图片生成间隔（秒）")
+    parser.add_argument("--interval", type=float, default=0.5, help="图片生成间隔（秒）")
     parser.add_argument("--output", type=str, default=HIK_OUTPUT_DIR, help="输出目录")
+    parser.add_argument("--max-files", type=int, default=100, help="最大保留文件数")
     args = parser.parse_args()
     
     # 将source转换为摄像头ID或视频文件路径
     try:
         source = int(args.source)
     except ValueError:
+        # 处理视频文件路径
         source = args.source
+        # 如果是相对路径，转换为绝对路径
+        if not os.path.isabs(source):
+            source = os.path.join(os.path.dirname(os.path.dirname(__file__)), source.lstrip('/\\'))
+        # 确保路径存在
+        if not os.path.exists(source):
+            logger.error(f"视频文件不存在: {source}")
+            return
     
     # 创建生成器并启动
     generator = HikCameraGenerator(
         output_dir=args.output,
         source=source,
-        interval=args.interval
+        interval=args.interval,
+        max_files=args.max_files
     )
     
     try:

@@ -1,0 +1,28 @@
+# 图片目录
+backend/picture/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 环境
+venv/
+env/
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# 数据库
+*.db
+*.sqlite3
+
+# 日志
+*.log
+
+node_modules
+/backend/images
+/backend/videos
+*.pyc

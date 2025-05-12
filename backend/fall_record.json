@@ -1,134 +1,27 @@
 [
     {
-        "record": "20250413-17-36-18",
-        "user": "u001_2",
-        "is_clicked": 0,
-        "analysis": {
-            "confidence": 0.9,
-            "fall_type": "\u524d\u503e\u6454\u5012",
-            "conclusion": "\u68c0\u6d4b\u5230\u4eba\u5458\u53d1\u751f\u524d\u503e\u6454\u5012\uff0c\u6454\u5012\u53ef\u80fd\u6027\u9ad8\u3002\u4ece\u753b\u9762\u770b\uff0c\u53ef\u80fd\u819d\u76d6\u5148\u7740\u5730\uff0c\u5b58\u5728\u819d\u76d6\u8f6f\u7ec4\u7ec7\u632b\u4f24\u6216\u9acc\u9aa8\u9aa8\u6298\u98ce\u9669\uff0c\u9700\u907f\u514d\u968f\u610f\u642c\u52a8\u4f24\u8005\u3002\u9700\u7ecf\u4e13\u4e1a\u533b\u62a4\u4eba\u5458\u786e\u8ba4\u3002",
-            "suggestions": [
-                "\u7acb\u5373\u524d\u5f80\u73b0\u573a\u67e5\u770b\u4eba\u5458\u72b6\u51b5",
-                "\u5207\u52ff\u79fb\u52a8\u4f24\u8005",
-                "\u5982\u6709\u5fc5\u8981\uff0c\u62e8\u6253120\u6025\u6551\u7535\u8bdd",
-                "\u7b49\u5f85\u4e13\u4e1a\u533b\u62a4\u4eba\u5458\u5224\u65ad\u548c\u5904\u7406"
-            ]
-        }
-    },
-    {
-        "record": "20250413-17-35-59",
+        "record": "20250512-15-58-55",
         "user": "u001_2",
         "is_clicked": 0
     },
     {
-        "record": "20250413-17-35-39",
+        "record": "20250512-15-58-27",
         "user": "u001_2",
         "is_clicked": 0
     },
     {
-        "record": "20250413-17-34-52",
-        "user": "u001_2",
-        "is_clicked": 0,
-        "analysis": {
-            "confidence": 0.9,
-            "fall_type": "\u524d\u503e\u6454\u5012",
-            "conclusion": "\u68c0\u6d4b\u5230\u4e1a\u4e3b\u53d1\u751f\u524d\u503e\u6454\u5012\uff0c\u6454\u5012\u53ef\u80fd\u6027\u9ad8\u3002\u53ef\u80fd\u624b\u638c\u5148\u7740\u5730\u2192\u53ef\u80fd\u624b\u8155\u626d\u4f24\u6216\u9aa8\u6298\u2192\u9700\u907f\u514d\u8fc7\u5ea6\u6d3b\u52a8\u624b\u8155\u3002",
-            "suggestions": [
-                "\u7acb\u5373\u524d\u5f80\u73b0\u573a\u67e5\u770b\u4e1a\u4e3b\u72b6\u51b5",
-                "\u5207\u52ff\u79fb\u52a8\u4f24\u8005\uff0c\u7b49\u5f85\u4e13\u4e1a\u533b\u62a4\u4eba\u5458",
-                "\u5982\u6709\u5fc5\u8981\uff0c\u62e8\u6253120\u6025\u6551\u7535\u8bdd",
-                "\u5728\u4e13\u4e1a\u533b\u62a4\u4eba\u5458\u5230\u6765\u524d\uff0c\u4e0d\u8981\u968f\u610f\u89e6\u78b0\u4f24\u8005\u624b\u8155\uff0c\u907f\u514d\u9020\u6210\u4e8c\u6b21\u4f24\u5bb3\u3002\u9700\u7ecf\u4e13\u4e1a\u533b\u62a4\u4eba\u5458\u786e\u8ba4"
-            ]
-        }
-    },
-    {
-        "record": "20250413-17-33-53",
+        "record": "20250502-13-40-46",
         "user": "u001_2",
         "is_clicked": 0
     },
     {
-        "record": "20250405-14-38-42",
-        "user": "u001",
-        "is_clicked": 0,
-        "analysis": {
-            "confidence": 0.0,
-            "fall_type": "\u65e0\u6454\u5012",
-            "conclusion": "\u672a\u68c0\u6d4b\u5230\u4e1a\u4e3b\u6454\u5012\u60c5\u51b5\u3002",
-            "suggestions": []
-        }
-    },
-    {
-        "record": "20250405-14-38-29",
-        "user": "u001",
+        "record": "20250502-13-31-12",
+        "user": "u001_2",
         "is_clicked": 0
     },
     {
-        "record": "20250405-14-33-32",
-        "user": "u001",
-        "is_clicked": 0,
-        "analysis": {
-            "confidence": 0.9,
-            "fall_type": "\u524d\u5411\u6454\u5012",
-            "conclusion": "\u68c0\u6d4b\u5230\u4e1a\u4e3b\u53d1\u751f\u524d\u5411\u6454\u5012\uff0c\u6454\u5012\u53ef\u80fd\u6027\u9ad8\u3002\u53ef\u80fd\u624b\u638c\u5148\u7740\u5730\u2192\u53ef\u80fd\u624b\u8155\u9aa8\u6298\u6216\u64e6\u4f24\u2192\u9700\u907f\u514d\u8fc7\u5ea6\u6d3b\u52a8\u624b\u8155\u3002\u9700\u7ecf\u4e13\u4e1a\u533b\u62a4\u4eba\u5458\u786e\u8ba4\u3002",
-            "suggestions": [
-                "\u7acb\u5373\u524d\u5f80\u73b0\u573a\u67e5\u770b\u4e1a\u4e3b\u72b6\u51b5",
-                "\u5207\u52ff\u79fb\u52a8\u4f24\u8005\uff0c\u907f\u514d\u9020\u6210\u4e8c\u6b21\u4f24\u5bb3",
-                "\u5982\u6709\u5fc5\u8981\uff0c\u62e8\u6253120\u6025\u6551\u7535\u8bdd",
-                "\u6551\u63f4\u8fc7\u7a0b\u4e2d\u907f\u514d\u8fc7\u5ea6\u6d3b\u52a8\u4f24\u8005\u624b\u8155"
-            ]
-        }
-    },
-    {
-        "record": "20250405-14-33-29",
-        "user": "u001",
-        "is_clicked": 0,
-        "analysis": {
-            "confidence": 0.9,
-            "fall_type": "\u5411\u524d\u6454\u5012",
-            "conclusion": "\u68c0\u6d4b\u5230\u4e1a\u4e3b\u53d1\u751f\u5411\u524d\u6454\u5012\uff0c\u6454\u5012\u53ef\u80fd\u6027\u9ad8\u3002\u53ef\u80fd\u53d1\u751f\u624b\u638c\u7740\u5730\u2192\u53ef\u80fd\u624b\u8155\u9aa8\u6298\u2192\u9700\u907f\u514d\u7275\u62c9\u3002",
-            "suggestions": [
-                "\u7acb\u5373\u524d\u5f80\u73b0\u573a\u67e5\u770b\u4e1a\u4e3b\u72b6\u51b5",
-                "\u5207\u52ff\u79fb\u52a8\u4f24\u8005\uff0c\u6551\u63f4\u8fc7\u7a0b\u4e2d\u907f\u514d\u624b\u8155\u5904\u7275\u62c9",
-                "\u5982\u6709\u5fc5\u8981\uff0c\u62e8\u6253120\u6025\u6551\u7535\u8bdd",
-                "\u76f8\u5173\u533b\u7597\u5efa\u8bae\u9700\u7ecf\u4e13\u4e1a\u533b\u62a4\u4eba\u5458\u786e\u8ba4"
-            ]
-        }
-    },
-    {
-        "record": "20250405-14-19-39",
-        "user": "u001",
-        "is_clicked": 0,
-        "analysis": {
-            "confidence": 0.0,
-            "fall_type": "\u65e0\u6454\u5012",
-            "conclusion": "\u672a\u68c0\u6d4b\u5230\u6454\u5012\u60c5\u51b5\uff0c\u4eba\u5458\u6b63\u5e38\u884c\u8d70\u3002",
-            "suggestions": []
-        }
-    },
-    {
-        "record": "20250405-14-19-29",
-        "user": "u001",
-        "is_clicked": 0
-    },
-    {
-        "record": "20250405-14-03-55",
-        "user": "u001",
-        "is_clicked": 0,
-        "analysis": {
-            "confidence": 0.9,
-            "fall_type": "\u524d\u5411\u6454\u5012",
-            "conclusion": "\u68c0\u6d4b\u5230\u8001\u4eba\u53d1\u751f\u524d\u5411\u6454\u5012\uff0c\u6454\u5012\u53ef\u80fd\u6027\u9ad8\u3002\u6839\u636e\u56fe\u50cf\u5206\u6790\uff0c\u6454\u5012\u53d1\u751f\u5728\u5c0f\u533a\u6237\u5916\u6b65\u9053\u533a\u57df\uff0c\u8001\u4eba\u5728\u884c\u8d70\u8fc7\u7a0b\u4e2d\u8eab\u4f53\u524d\u503e\u5931\u53bb\u5e73\u8861\u6454\u5012\u3002",
-            "suggestions": [
-                "\u7acb\u5373\u524d\u5f80\u73b0\u573a\u67e5\u770b\u8001\u4eba\u72b6\u51b5",
-                "\u51c6\u5907\u597d\u6025\u6551\u7269\u54c1",
-                "\u5982\u6709\u5fc5\u8981\uff0c\u62e8\u6253120\u6025\u6551\u7535\u8bdd",
-                "\u5728\u4e13\u4e1a\u533b\u62a4\u4eba\u5458\u5230\u6765\u524d\uff0c\u5207\u52ff\u968f\u610f\u79fb\u52a8\u4f24\u8005\uff0c\u9700\u7ecf\u4e13\u4e1a\u533b\u62a4\u4eba\u5458\u786e\u8ba4\u8001\u4eba\u72b6\u51b5"
-            ]
-        }
-    },
-    {
-        "record": "20250405-13-49-45",
-        "user": "u001",
+        "record": "20250415-11-10-38",
+        "user": "u001_2",
         "is_clicked": 0
     }
 ]

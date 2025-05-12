@@ -37,6 +37,8 @@ class HikCameraSimulator:
         """
         self.output_dir = output_dir
         self.frame_rate = frame_rate
+        self.running = False
+        self.frame_count = 0
         self.frame_queue = queue.Queue(maxsize=100)  # 最多缓存100帧
         self.is_running = False
         self.last_frame = None  # 保存最后一帧
@@ -49,6 +51,9 @@ class HikCameraSimulator:
         # 文件系统事件处理器
         self.event_handler = None
         self.observer = None
+        
+        # 加载现有图片
+        self._load_existing_images()
         
         logger.info(f"HikCamera模拟器初始化完成, 监控目录: {self.output_dir}")
     
@@ -66,9 +71,6 @@ class HikCameraSimulator:
         self.observer.start()
         
         logger.info("HikCamera模拟器已启动")
-        
-        # 加载目录中已有的图片(按时间排序)
-        self._load_existing_images()
     
     def stop(self):
         """停止模拟器"""

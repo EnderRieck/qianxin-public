@@ -5,6 +5,11 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from flask import Flask, request, abort, send_file
 from flask_sock import Sock, Server
 from config import PICTURE_DIR, FALL_RECORD_FILE, PORT
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from typing import List
+from fastapi.responses import FileResponse
 
 def server(fqueue):
     app = Flask(__name__)
@@ -74,5 +79,15 @@ def server(fqueue):
 
         except Exception as e:
             abort(500, description=f"Error serving file: {str(e)}")
+
+    @app.get("/images/{filename}")
+    async def get_image(filename: str):
+        file_path = os.path.join(PICTURE_DIR, filename)
+        # 安全检查：确保文件路径在允许的目录内
+        if not os.path.abspath(file_path).startswith(os.path.abspath(PICTURE_DIR)):
+            raise HTTPException(status_code=400, detail="Invalid file path")
+        if not os.path.exists(file_path):
+            raise HTTPException(status_code=404, detail="Image not found")
+        return FileResponse(file_path)
 
     app.run(port=PORT)

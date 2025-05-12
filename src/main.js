@@ -1,4 +1,5 @@
 import { createApp } from 'vue';
+//import { initDirectories } from './utils/initDirectories';
 
 //整体导入 ElementPlus 组件库
 import ElementPlus from 'element-plus'; //导入 ElementPlus 组件库的所有模块和功能
@@ -6,6 +7,9 @@ import 'element-plus/dist/index.css'; //导入 ElementPlus 组件库所需的全
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'; //导入 ElementPlus 组件库中的所有图标
 
 import App from './App.vue';
+
+// 初始化必要的目录
+//initDirectories();
 
 const app = createApp(App);
 

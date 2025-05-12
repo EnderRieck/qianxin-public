@@ -69,3 +69,9 @@ def recorder(rqueue):
         except Exception as e:
             logging.error(f"Error in recorder: {e}")
             continue
+
+def save_image(frame, filename):
+    """保存图片到指定目录"""
+    path = os.path.join(PICTURE_DIR, filename)
+    cv2.imwrite(path, frame)
+    return path

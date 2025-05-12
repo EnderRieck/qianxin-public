@@ -344,26 +344,43 @@ async def update_fall_record(record_id: str):
                 return {"status": "success"}
     raise HTTPException(status_code=404, detail="Record not found")
 
+def save_fall_record(user: str, record_id: str, images: List[str]):
+    """保存摔倒记录"""
+    record = {
+        "user": user,
+        "record_id": record_id,
+        "timestamp": datetime.now().isoformat(),
+        "images": images
+    }
+    
+    # 确保图片文件存在
+    for image in images:
+        if not os.path.exists(image):
+            raise FileNotFoundError(f"Image file not found: {image}")
+    
+    # 读取现有记录
+    if os.path.exists(FALL_RECORD_FILE):
+        with open(FALL_RECORD_FILE, 'r', encoding='utf-8') as f:
+            records = json.load(f)
+    else:
+        records = []
+    
+    # 添加新记录
+    records.append(record)
+    
+    # 保存记录
+    with open(FALL_RECORD_FILE, 'w', encoding='utf-8') as f:
+        json.dump(records, f, ensure_ascii=False, indent=2)
+
 @app.get("/images/{filename}")
 async def get_image(filename: str):
-    # 使用绝对路径
     file_path = os.path.join(PICTURE_DIR, filename)
-    logging.info(f"Accessing image: {file_path}")
-    
+    # 安全检查：确保文件路径在允许的目录内
+    if not os.path.abspath(file_path).startswith(os.path.abspath(PICTURE_DIR)):
+        raise HTTPException(status_code=400, detail="Invalid file path")
     if not os.path.exists(file_path):
-        logging.error(f"Image not found: {file_path}")
         raise HTTPException(status_code=404, detail="Image not found")
-        
-    try:
-        return FileResponse(
-            file_path, 
-            media_type="image/jpeg",
-            headers={"Cache-Control": "no-cache"}
-        )
-    except Exception as e:
-        logging.error(f"Error serving image: {e}")
-        raise HTTPException(status_code=500, detail="Error serving image")
-
+    return FileResponse(file_path)
 
 def main():
     init_queues()

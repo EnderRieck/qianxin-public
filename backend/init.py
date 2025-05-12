@@ -14,7 +14,8 @@ def clear_picture_folder():
     """清空并创建picture文件夹"""
     # 确保picture文件夹存在
     os.makedirs(PICTURE_DIR, exist_ok=True)
-    # 删除文件夹内所有文件
+    
+    # 清空文件夹
     for file in os.listdir(PICTURE_DIR):
         file_path = os.path.join(PICTURE_DIR, file)
         if os.path.isfile(file_path):
