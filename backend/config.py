@@ -1,11 +1,10 @@
 import os
-import json
 
 # 基础路径配置
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # 数据库配置
-SQLALCHEMY_DATABASE_URL = "sqlite:///./qianxin.db"
+SQLALCHEMY_DATABASE_URL = f"sqlite:///{os.path.join(BASE_DIR, 'qianxin.db')}"
 
 # 摄像头与视频配置
 CAMERA = 0
@@ -15,7 +14,6 @@ FPS_DEFAULT = 30
 # 文件路径配置
 PICTURE_BASE_DIR = os.path.join(BASE_DIR, "picture")
 PICTURE_DIR = os.path.join(PICTURE_BASE_DIR, "images")  # 普通图片目录
-FALL_RECORD_FILE = os.path.join(BASE_DIR, "fall_record.json")
 
 # 视频配置
 VIDEO_DIR = os.path.join(BASE_DIR, "videos")
@@ -57,30 +55,22 @@ def init_directories():
     if HIK_CAMERA_ENABLED:
         os.makedirs(HIK_OUTPUT_DIR, exist_ok=True)
 
-def init_fall_record():
-    """初始化摔倒记录文件"""
-    os.makedirs(os.path.dirname(FALL_RECORD_FILE), exist_ok=True)
-    with open(FALL_RECORD_FILE, "w", encoding='utf-8') as f:
-        json.dump([], f, indent=4, ensure_ascii=False)
+def clean_folder(directory):
+    """清空指定目录下的所有文件"""
+    if os.path.exists(directory):
+        for file in os.listdir(directory):
+            file_path = os.path.join(directory, file)
+            if os.path.isfile(file_path):
+                os.remove(file_path)
+    else:
+        os.makedirs(directory)
 
-def clean_folder(DIR):
-    """文件夹清空"""
-    os.makedirs(DIR, exist_ok=True)
-    for file in os.listdir(DIR):
-        file_path = os.path.join(DIR, file)
-        if os.path.isfile(file_path):
-            os.remove(file_path)
-            
 if __name__ == "__main__":
     # 执行初始化操作
     init_directories()
-    init_fall_record()
     clean_folder(PICTURE_DIR)
     clean_folder(HIK_OUTPUT_DIR)
     print("初始化完成!")
     print(f"图片基础目录: {PICTURE_BASE_DIR}")
     print(f"普通图片目录: {PICTURE_DIR}")
     print(f"视频目录: {VIDEO_DIR}")
-    print(f"摔倒记录文件: {FALL_RECORD_FILE}")
-    if HIK_CAMERA_ENABLED:
-        print(f"海康摄像头输出目录: {HIK_OUTPUT_DIR}")

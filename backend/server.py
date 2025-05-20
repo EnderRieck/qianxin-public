@@ -4,12 +4,11 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from flask import Flask, request, abort, send_file
 from flask_sock import Sock, Server
-from config import PICTURE_DIR, FALL_RECORD_FILE, PORT
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from typing import List
 from fastapi.responses import FileResponse
+from fastapi import HTTPException
+from config import PICTURE_DIR, PORT
+from database import SessionLocal
+from models import FallRecord
 
 def server(fqueue):
     app = Flask(__name__)
@@ -32,25 +31,36 @@ def server(fqueue):
 
     @app.route('/checkall', methods=["POST"])
     def checkall():
-        with open(FALL_RECORD_FILE, 'r+') as f:
-            data = json.load(f)
-            return data
+        db = SessionLocal()
+        try:
+            records = db.query(FallRecord).order_by(FallRecord.record_time.desc()).all()
+            return [{
+                "record": record.record_time,
+                "user": record.user,
+                "is_clicked": record.is_clicked
+            } for record in records]
+        finally:
+            db.close()
 
     @app.route('/update', methods=["POST"])
     def update():
-        # 获取要更新的数据项
         record = json.loads(request.data)
-        record0 = record["record"]
+        record_time = record["record"]
         user = record["user"]
 
-        with open(FALL_RECORD_FILE, 'r+') as f:
-            data = json.load(f)
-            for r in data:
-                if r["record"] == record0 and r["user"] == user:
-                    r["is_clicked"] = 1
-                    f.seek(0, 0)
-                    json.dump(data, f, indent=4)
-        return {}
+        db = SessionLocal()
+        try:
+            record = db.query(FallRecord).filter(
+                FallRecord.record_time == record_time,
+                FallRecord.user == user
+            ).first()
+            
+            if record:
+                record.is_clicked = True
+                db.commit()
+            return {}
+        finally:
+            db.close()
 
     @app.route('/download/<filename>', methods=["POST", "GET"])
     def download(filename):

@@ -1,7 +1,8 @@
 from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, DateTime, JSON
 from sqlalchemy.orm import relationship
+from datetime import datetime
 
-from .database import Base
+from database import Base
 
 class Camera(Base):
     __tablename__ = "cameras"
@@ -12,18 +13,17 @@ class Camera(Base):
     location = Column(JSON)  # 存储经纬度信息
     status = Column(String, default="active")
 
-    records = relationship("FallRecord", back_populates="camera")
-
 class FallRecord(Base):
     __tablename__ = "fall_records"
 
     id = Column(Integer, primary_key=True, index=True)
-    camera_id = Column(Integer, ForeignKey("cameras.id"))
-    timestamp = Column(DateTime)
-    content = Column(String)
-    images = Column(JSON)  # 存储图片URL列表
-
-    camera = relationship("Camera", back_populates="records")
+    record_time = Column(String, unique=True, index=True)  # 格式：YYYYMMDD-HH-MM-SS
+    user = Column(String, index=True)
+    is_clicked = Column(Boolean, default=False)
+    analysis = Column(JSON, nullable=True)  # 存储AI分析结果
+    images = Column(JSON)  # 存储图片路径列表
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 class User(Base):
     __tablename__ = "users"

@@ -10,14 +10,36 @@ import json
 import os
 import logging
 import asyncio
+from asyncio import QueueEmpty
 import time
 import base64
+from sqlalchemy.orm import Session
 
-from schemas import Camera, FallRecord
-from database import get_db
-from config import CAMERA_ON, RECORDER_ON, FALL_RECORD_FILE, PICTURE_DIR
+from schemas import Camera, FallRecord, cameras
+from database import get_db, Base, engine, SessionLocal
+from models import FallRecord as FallRecordModel, Camera as CameraModel
+from config import CAMERA_ON, RECORDER_ON, PICTURE_DIR
 from llm import doubao_vision_no_stream
+
+# 创建数据模型
+class FallRecordCreate(BaseModel):
+    record_time: str
+    user: str
+    is_clicked: bool = False
+    analysis: Optional[dict] = None
+    images: List[str]
+
+class FallRecordResponse(BaseModel):
+    record_time: str
+    user: str
+    is_clicked: bool
+    analysis: Optional[dict]
+    images: List[str]
+
 logging.basicConfig(level=logging.INFO)
+
+# 创建数据库表
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="牵心系统后端API")
 
@@ -100,7 +122,7 @@ async def websocket_endpoint(websocket: WebSocket, camera_id: int):
                         frame = frame_queue.get_nowait()  # 非阻塞获取
                         await websocket.send_bytes(frame)
                         await asyncio.sleep(0.03)  # 限制帧率约30fps
-                    except asyncio.QueueEmpty:
+                    except QueueEmpty:
                         await asyncio.sleep(0.01)
                 else:
                     await asyncio.sleep(0.01)
@@ -142,45 +164,7 @@ async def receive_fall_event(req: Request):
         }
     }
     await manager.broadcast(message)
-
-    
     return {"status": "success"}
-
-# 数据模型
-class Camera(BaseModel):
-    id: int
-    name: str
-    type: str  # "indoor" 或 "outdoor"
-    location: dict  # {"lat": float, "lng": float}
-    status: str = "active"
-
-class FallRecord(BaseModel):
-    id: int
-    camera_id: int
-    timestamp: datetime
-    content: str
-    images: List[str]
-
-# 模拟数据
-cameras = {}
-fall_records = []
-
-# 从前端代码中导入的摄像头位置数据
-indoor_camera_positions = [
-    {"lat": 0.766707258962197, "lng": 0.37845643549475844},
-    {"lat": 0.7523033687294405, "lng": 0.38624328850767053},
-    # ... 其他位置数据
-]
-
-# 初始化摄像头数据
-for idx, pos in enumerate(indoor_camera_positions):
-    camera = Camera(
-        id=idx,
-        name=f"室内摄像头{idx}",
-        type="indoor",
-        location=pos
-    )
-    cameras[idx] = camera
 
 # API路由
 @app.get("/")
@@ -199,65 +183,38 @@ async def get_camera(camera_id: int):
         raise HTTPException(status_code=404, detail="摄像头未找到")
     return cameras[camera_id]
 
-@app.get("/cameras/{camera_id}/records", response_model=List[FallRecord])
-async def get_camera_records(camera_id: int):
-    if camera_id not in cameras:
-        raise HTTPException(status_code=404, detail="摄像头未找到")
-    return [record for record in fall_records if record.camera_id == camera_id]
-
-@app.post("/cameras/{camera_id}/records", response_model=FallRecord)
-async def create_fall_record(camera_id: int, record: FallRecord):
-    if camera_id not in cameras:
-        raise HTTPException(status_code=404, detail="摄像头未找到")
-    fall_records.append(record)
-    return record
-
 @app.get("/cameras/{camera_id}/fall-records")
-async def get_fall_records(camera_id: int):
+def get_fall_records(camera_id: int):
+    """获取指定摄像头的摔倒记录"""
+    db = SessionLocal()
     try:
-        file_path = os.path.join(os.path.dirname(__file__), "fall_record.json")
-        with open(file_path, "r", encoding='utf-8') as f:
-            records = json.load(f)
-            formatted_records = []
-            for record in records:
-                # 改进格式化记录
-                formatted_record = {
-                    "id": record["record"],
-                    "content": "检测到摔倒事件",
-                    "timestamp": record["record"],
-                    "images": [
-                        f"{record['user']}-{record['record']}-001.jpg",
-                        f"{record['user']}-{record['record']}-002.jpg",
-                        f"{record['user']}-{record['record']}-003.jpg"
-                    ]
-                }
-                logging.info(f"Processing record: {formatted_record}")
-                formatted_records.append(formatted_record)
-            return formatted_records
-    except FileNotFoundError as e:
-        logging.error(f"File not found: {str(e)}")
-        return []
-    except json.JSONDecodeError as e:
-        logging.error(f"JSON decode error: {str(e)}")
-        return []
-    except Exception as e:
-        logging.error(f"Unexpected error: {str(e)}")
-        return []
+        records = db.query(FallRecordModel).all()
+        return [
+            {
+                "record_time": record.record_time,
+                "user": record.user,
+                "is_clicked": record.is_clicked,
+                "analysis": record.analysis,
+                "images": record.images
+            }
+            for record in records
+        ]
+    finally:
+        db.close()
 
-@app.get("/cameras/0/fall-records/analysis/{record_id}")
-async def get_fall_record_analysis(record_id: str):
-    with open(FALL_RECORD_FILE, "r+") as f:
-        records = json.load(f)
-        record_index = -1
-        for i in range(len(records)):
-            if records[i]["record"] == record_id:
-                record_index = i
-                break
-        if record_index == -1:
+@app.get("/cameras/{camera_id}/fall-records/{record_time}")
+def get_fall_record_analysis(camera_id: int, record_time: str):
+    """获取指定记录的详细分析"""
+    db = SessionLocal()
+    try:
+        record = db.query(FallRecordModel).filter(
+            FallRecordModel.record_time == record_time
+        ).first()
+        if not record:
             raise HTTPException(status_code=404, detail="Record not found")
-        analysis = None
-        if "analysis" not in records[record_index]:
-            user = records[record_index]["user"]
+        
+        if not record.analysis:
+            user = record.user
             analyse_system_prompt = """
                 # 角色
                 牵心系统的物业管理人员端智能助手
@@ -293,10 +250,10 @@ async def get_fall_record_analysis(record_id: str):
                 - 遇到疑似骨折等情况时，必须强调"切勿移动伤者"等关键警示
             """
 
-            images= [
-                f"{PICTURE_DIR}/{user}-{record_id}-001.jpg",
-                f"{PICTURE_DIR}/{user}-{record_id}-002.jpg",
-                f"{PICTURE_DIR}/{user}-{record_id}-003.jpg"
+            images = [
+                f"{PICTURE_DIR}/{user}-{record_time}-001.jpg",
+                f"{PICTURE_DIR}/{user}-{record_time}-002.jpg",
+                f"{PICTURE_DIR}/{user}-{record_time}-003.jpg"
             ]
             
             image_b64s = []
@@ -304,11 +261,10 @@ async def get_fall_record_analysis(record_id: str):
                 with open(image, "rb") as image_file:
                     image_b64s.append("data:image/jpeg;base64," + base64.b64encode(image_file.read()).decode('utf-8'))
             
-            
             messages = [
                 {"role": "system", "content": analyse_system_prompt},
                 {"role": "user", "content": [
-                    {"type": "text", "text": f"分析以下图片, 摔倒时间为{record_id}"},
+                    {"type": "text", "text": f"分析以下图片, 摔倒时间为{record_time}"},
                     {"type": "image_url", "image_url": {"url": image_b64s[0]}},
                     {"type": "image_url", "image_url": {"url": image_b64s[1]}},
                     {"type": "image_url", "image_url": {"url": image_b64s[2]}}
@@ -319,58 +275,57 @@ async def get_fall_record_analysis(record_id: str):
             analysis = doubao_vision_no_stream(messages)
             try:
                 analysis = json.loads(analysis)
+                record.analysis = analysis
+                db.commit()
             except Exception as e:
                 logging.error(f"JSON decode error: {str(e)}")
                 raise HTTPException(status_code=500, detail="JSON decode error")
-            
-            records[record_index]["analysis"] = analysis
-            with open(FALL_RECORD_FILE, "w") as f:
-                json.dump(records, f, indent=4)
-
-        else:
-            analysis = records[record_index]["analysis"]
         
-        return analysis
+        return {
+            "record_time": record.record_time,
+            "user": record.user,
+            "is_clicked": record.is_clicked,
+            "analysis": record.analysis,
+            "images": record.images
+        }
+    finally:
+        db.close()
 
-@app.post("/fall-records/{record_id}/update")
-async def update_fall_record(record_id: str):
-    with open(FALL_RECORD_FILE, "r+") as f:
-        records = json.load(f)
-        for record in records:
-            if record["record"] == record_id:
-                record["is_clicked"] = 1
-                f.seek(0)
-                json.dump(records, f, indent=4)
-                return {"status": "success"}
-    raise HTTPException(status_code=404, detail="Record not found")
+@app.put("/cameras/{camera_id}/fall-records/{record_time}")
+def update_fall_record(camera_id: int, record_time: str, is_clicked: bool):
+    """更新记录状态"""
+    db = SessionLocal()
+    try:
+        record = db.query(FallRecordModel).filter(
+            FallRecordModel.record_time == record_time
+        ).first()
+        if not record:
+            raise HTTPException(status_code=404, detail="Record not found")
+        
+        record.is_clicked = is_clicked
+        db.commit()
+        return {"message": "Record updated successfully"}
+    finally:
+        db.close()
 
-def save_fall_record(user: str, record_id: str, images: List[str]):
-    """保存摔倒记录"""
-    record = {
-        "user": user,
-        "record_id": record_id,
-        "timestamp": datetime.now().isoformat(),
-        "images": images
-    }
-    
-    # 确保图片文件存在
-    for image in images:
-        if not os.path.exists(image):
-            raise FileNotFoundError(f"Image file not found: {image}")
-    
-    # 读取现有记录
-    if os.path.exists(FALL_RECORD_FILE):
-        with open(FALL_RECORD_FILE, 'r', encoding='utf-8') as f:
-            records = json.load(f)
-    else:
-        records = []
-    
-    # 添加新记录
-    records.append(record)
-    
-    # 保存记录
-    with open(FALL_RECORD_FILE, 'w', encoding='utf-8') as f:
-        json.dump(records, f, ensure_ascii=False, indent=2)
+@app.post("/cameras/{camera_id}/fall-records")
+def create_fall_record(camera_id: int, record: FallRecordCreate):
+    """创建新的摔倒记录"""
+    db = SessionLocal()
+    try:
+        db_record = FallRecordModel(
+            record_time=record.record_time,
+            user=record.user,
+            is_clicked=record.is_clicked,
+            analysis=record.analysis,
+            images=record.images
+        )
+        db.add(db_record)
+        db.commit()
+        db.refresh(db_record)
+        return db_record
+    finally:
+        db.close()
 
 @app.get("/images/{filename}")
 async def get_image(filename: str):

@@ -706,25 +706,6 @@ const connectNotificationWS = () => {
   };
 };
 
-// 添加时间格式化函数
-const formatTime = (timestamp) => {
-  if (!timestamp) return '';
-  const date = timestamp.split('-');
-  return `${date[0].slice(0,4)}-${date[0].slice(4,6)}-${date[0].slice(6,8)} ${date[1]}:${date[2]}:${date[3]}`;
-};
-
-// 修改获取图片URL的方法以处理完整路径
-const getImageUrl = (filename) => {
-  if (!filename) return '';
-  const timestamp = new Date().getTime(); // 添加时间戳防止缓存
-  return `http://localhost:8000/images/${encodeURIComponent(filename)}`;
-};
-
-// 添加图片错误处理
-const onImageError = (e) => {
-  console.error('Image load failed:', e);
-};
-
 // 修改获取摔倒记录的方法
 const fetchFallRecords = async () => {
   try {
@@ -734,8 +715,11 @@ const fetchFallRecords = async () => {
     
     if (Array.isArray(data)) {
       activities.value = data.map(record => ({
-        ...record,
-        images: record.images.map(img => img.trim())
+        id: record.record_time, // 使用record_time作为id
+        timestamp: record.record_time,
+        content: `用户 ${record.user} 发生摔倒`,
+        images: record.images || [],
+        analysis: record.analysis
       }));
       
       // 预加载图片
@@ -755,6 +739,29 @@ const fetchFallRecords = async () => {
   }
 };
 
+// 修改时间格式化函数
+const formatTime = (timestamp) => {
+  if (!timestamp) return '';
+  // 格式: 20250513-11-18-22
+  const year = timestamp.slice(0, 4);
+  const month = timestamp.slice(4, 6);
+  const day = timestamp.slice(6, 8);
+  const time = timestamp.slice(9);
+  return `${year}-${month}-${day} ${time}`;
+};
+
+// 修改获取图片URL的方法以处理完整路径
+const getImageUrl = (filename) => {
+  if (!filename) return '';
+  const timestamp = new Date().getTime(); // 添加时间戳防止缓存
+  return `http://localhost:8000/images/${encodeURIComponent(filename)}`;
+};
+
+// 添加图片错误处理
+const onImageError = (e) => {
+  console.error('Image load failed:', e);
+};
+
 // 添加图片预览处理
 const openImages = (images) => {
   const els = document.querySelectorAll('.el-image__inner');
@@ -764,6 +771,7 @@ const openImages = (images) => {
 };
 
 // 添加AI分析相关的响应式数据
+const activities = ref([]); // 保存摔倒记录列表
 const analysisData = ref({}); // 保存每个记录的分析结果
 const analysisLoading = ref({}); // 每个记录的加载状态
 const analysisPopoverVisible = ref({}); // 每个记录的弹窗显示状态
@@ -780,16 +788,16 @@ const analysisProgressColor = (percentage) => {
 };
 
 // 获取AI分析结果
-const getAnalysis = async (id) => {
+const getAnalysis = async (record_time) => {
   // 避免重复请求
-  if (analysisLoading.value[id]) return;
+  if (analysisLoading.value[record_time]) return;
   
   try {
     // 设置加载状态
-    analysisLoading.value[id] = true;
+    analysisLoading.value[record_time] = true;
     
     // 请求后端API获取分析结果
-    const response = await fetch(`http://localhost:8000/cameras/0/fall-records/analysis/${id}`, {
+    const response = await fetch(`http://localhost:8000/cameras/0/fall-records/${record_time}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json'
@@ -803,7 +811,7 @@ const getAnalysis = async (id) => {
     const data = await response.json();
     
     // 更新分析数据
-    analysisData.value[id] = data;
+    analysisData.value[record_time] = data;
     
     console.log('分析结果:', data);
   } catch (error) {
@@ -812,7 +820,7 @@ const getAnalysis = async (id) => {
   } finally {
     // 请求完成后，延迟关闭加载状态，以便用户看到结果
     setTimeout(() => {
-      analysisLoading.value[id] = false;
+      analysisLoading.value[record_time] = false;
     }, 500);
   }
 };
@@ -867,7 +875,8 @@ onMounted(async () => {
   });
 });
 
-const activities = ref([]);  // 改为响应式数组
+const isAlertActive = ref(false);
+const alertCameraId = ref(null);
 </script>
 
 <style scoped>
