@@ -6,13 +6,17 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # 数据库配置
 SQLALCHEMY_DATABASE_URL = f"sqlite:///{os.path.join(BASE_DIR, 'qianxin.db')}"
 
+# 数据保留策略配置
+DATA_RETENTION_DAYS = 30  # 数据保留天数
+CLEANUP_INTERVAL_HOURS = 24  # 清理任务执行间隔（小时）
+
 # 摄像头与视频配置
 CAMERA = 0
 VIRTUAL = 1
 FPS_DEFAULT = 30
 
 # 文件路径配置
-PICTURE_BASE_DIR = os.path.join(BASE_DIR, "picture")
+PICTURE_BASE_DIR = os.path.join(BASE_DIR, "pictures")
 PICTURE_DIR = os.path.join(PICTURE_BASE_DIR, "images")  # 普通图片目录
 
 # 视频配置
@@ -55,21 +59,9 @@ def init_directories():
     if HIK_CAMERA_ENABLED:
         os.makedirs(HIK_OUTPUT_DIR, exist_ok=True)
 
-def clean_folder(directory):
-    """清空指定目录下的所有文件"""
-    if os.path.exists(directory):
-        for file in os.listdir(directory):
-            file_path = os.path.join(directory, file)
-            if os.path.isfile(file_path):
-                os.remove(file_path)
-    else:
-        os.makedirs(directory)
-
 if __name__ == "__main__":
     # 执行初始化操作
     init_directories()
-    clean_folder(PICTURE_DIR)
-    clean_folder(HIK_OUTPUT_DIR)
     print("初始化完成!")
     print(f"图片基础目录: {PICTURE_BASE_DIR}")
     print(f"普通图片目录: {PICTURE_DIR}")

@@ -32,4 +32,14 @@ class User(Base):
     username = Column(String, unique=True, index=True)
     email = Column(String, unique=True, index=True)
     hashed_password = Column(String)
-    is_active = Column(Boolean, default=True) 
+    is_active = Column(Boolean, default=True)
+
+class SystemLog(Base):
+    __tablename__ = "system_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    module = Column(String, index=True)  # 模块名称
+    level = Column(String, index=True)  # 日志级别：INFO, WARNING, ERROR, DEBUG
+    message = Column(String)
+    exception_details = Column(String, nullable=True)  # 异常详情 

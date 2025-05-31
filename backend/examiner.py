@@ -107,6 +107,9 @@ class PersonTracker:
 
 def record_fall_frames(record_time, user, frames, fps, person_id):
     """记录摔倒相关帧"""
+    logging.info(f"Recording fall frames: time={record_time}, user={user}, fps={fps}, person_id={person_id}")
+    logging.info(f"Total frames available: {len(frames)}")
+    
     # 检查frames列表是否有足够的长度
     if len(frames) < fps:
         logging.warning(f"帧数据不足: 只有{len(frames)}帧, 需要{fps}帧")
@@ -125,13 +128,38 @@ def record_fall_frames(record_time, user, frames, fps, person_id):
             # 使用上一个有效帧或创建空白帧
             if result_frames:
                 frame = result_frames[-1]
+                logging.info(f"使用上一个有效帧作为第{i+1}帧")
             else:
                 # 创建一个黑色的空白帧
                 frame = np.zeros((480, 640, 3), dtype=np.uint8)
+                logging.info(f"创建空白帧作为第{i+1}帧")
         
-        logging.info(f"保存第{i+1}个摔倒帧 (索引: {idx})")
+        # 检查帧数据
+        if not isinstance(frame, np.ndarray):
+            logging.error(f"第{i+1}帧数据类型无效: {type(frame)}")
+            frame = np.zeros((480, 640, 3), dtype=np.uint8)
+            logging.info(f"创建空白帧替换无效的第{i+1}帧")
+        
+        if frame.size == 0:
+            logging.error(f"第{i+1}帧数据为空")
+            frame = np.zeros((480, 640, 3), dtype=np.uint8)
+            logging.info(f"创建空白帧替换空的第{i+1}帧")
+        
+        height, width = frame.shape[:2]
+        if height == 0 or width == 0:
+            logging.error(f"第{i+1}帧尺寸无效: {width}x{height}")
+            frame = np.zeros((480, 640, 3), dtype=np.uint8)
+            logging.info(f"创建空白帧替换尺寸无效的第{i+1}帧")
+        
+        logging.info(f"保存第{i+1}个摔倒帧 (索引: {idx}, 尺寸: {width}x{height})")
         result_frames.append(frame)
     
+    # 检查结果帧
+    if len(result_frames) != 3:
+        logging.error(f"结果帧数量不正确: {len(result_frames)}")
+        return None
+    
+    logging.info("成功生成所有摔倒帧")
     return [
         record_time,
         f"{user}_{person_id}",  # 添加person_id以区分不同人

@@ -10,11 +10,27 @@ class Camera(BaseModel):
     status: str = "active"
 
 class FallRecord(BaseModel):
-    id: int
-    camera_id: int
-    timestamp: datetime
-    content: str
+    id: Optional[int] = None
+    record_time: str  # 格式：YYYYMMDD-HH-MM-SS
+    user: str
+    is_clicked: bool = False
+    analysis: Optional[Dict] = None
     images: List[str]
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+class User(BaseModel):
+    id: Optional[int] = None
+    username: str
+    email: str
+    hashed_password: str
+    is_active: bool = True
+
+    class Config:
+        from_attributes = True
 
 # 从前端代码中导入的摄像头位置数据
 indoor_camera_positions = [
@@ -48,13 +64,6 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str
-
-class User(UserBase):
-    id: int
-    is_active: bool
-
-    class Config:
-        from_attributes = True
 
 class Token(BaseModel):
     access_token: str

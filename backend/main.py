@@ -172,16 +172,20 @@ async def root():
     return {"message": "欢迎使用牵心系统API"}
 
 @app.get("/cameras/", response_model=List[Camera])
-async def get_cameras(type: Optional[str] = None):
+async def get_cameras(type: Optional[str] = None, db: Session = Depends(get_db)):
+    """获取摄像头列表"""
+    query = db.query(CameraModel)
     if type:
-        return [cam for cam in cameras.values() if cam.type == type]
-    return list(cameras.values())
+        query = query.filter(CameraModel.type == type)
+    return query.all()
 
 @app.get("/cameras/{camera_id}", response_model=Camera)
-async def get_camera(camera_id: int):
-    if camera_id not in cameras:
+async def get_camera(camera_id: int, db: Session = Depends(get_db)):
+    """获取指定摄像头信息"""
+    camera = db.query(CameraModel).filter(CameraModel.id == camera_id).first()
+    if not camera:
         raise HTTPException(status_code=404, detail="摄像头未找到")
-    return cameras[camera_id]
+    return camera
 
 @app.get("/cameras/{camera_id}/fall-records")
 def get_fall_records(camera_id: int):
@@ -249,17 +253,19 @@ def get_fall_record_analysis(camera_id: int, record_time: str):
                 - 所有医疗建议必须标注"需经专业医护人员确认"免责声明
                 - 遇到疑似骨折等情况时，必须强调"切勿移动伤者"等关键警示
             """
-
-            images = [
-                f"{PICTURE_DIR}/{user}-{record_time}-001.jpg",
-                f"{PICTURE_DIR}/{user}-{record_time}-002.jpg",
-                f"{PICTURE_DIR}/{user}-{record_time}-003.jpg"
-            ]
             
+            # 使用数据库中的图片路径
             image_b64s = []
-            for image in images:
-                with open(image, "rb") as image_file:
-                    image_b64s.append("data:image/jpeg;base64," + base64.b64encode(image_file.read()).decode('utf-8'))
+            for image in record.images:
+                try:
+                    path = os.path.join(PICTURE_DIR, image)
+                    logging.info(f"读取图片: {path}")
+                    with open(path, "rb") as image_file:
+                        image_b64s.append("data:image/jpeg;base64," + base64.b64encode(image_file.read()).decode('utf-8'))
+                        logging.info(f"成功读取图片: {image}")
+                except Exception as e:
+                    logging.error(f"读取图片失败 {image}: {e}")
+                    raise HTTPException(status_code=500, detail=f"Failed to read image: {str(e)}")
             
             messages = [
                 {"role": "system", "content": analyse_system_prompt},

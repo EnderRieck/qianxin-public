@@ -795,6 +795,7 @@ const getAnalysis = async (record_time) => {
   try {
     // 设置加载状态
     analysisLoading.value[record_time] = true;
+    console.log(`开始获取分析结果: ${record_time}`);
     
     // 请求后端API获取分析结果
     const response = await fetch(`http://localhost:8000/cameras/0/fall-records/${record_time}`, {
@@ -805,18 +806,27 @@ const getAnalysis = async (record_time) => {
     });
     
     if (!response.ok) {
-      throw new Error(`API请求失败: ${response.status}`);
+      const errorText = await response.text();
+      console.error(`API请求失败: ${response.status}`, errorText);
+      throw new Error(`API请求失败: ${response.status} - ${errorText}`);
     }
     
     const data = await response.json();
+    console.log('收到分析结果:', data);
+    
+    // 检查返回的数据结构
+    if (!data.analysis) {
+      console.error('返回数据中没有分析结果:', data);
+      throw new Error('返回数据中没有分析结果');
+    }
     
     // 更新分析数据
-    analysisData.value[record_time] = data;
+    analysisData.value[record_time] = data.analysis;
+    console.log('更新后的分析数据:', analysisData.value[record_time]);
     
-    console.log('分析结果:', data);
   } catch (error) {
     console.error('获取分析结果失败:', error);
-    ElMessage.error('获取分析数据失败，请稍后重试');
+    ElMessage.error(`获取分析数据失败: ${error.message}`);
   } finally {
     // 请求完成后，延迟关闭加载状态，以便用户看到结果
     setTimeout(() => {
