@@ -43,7 +43,7 @@ export function useChat(initMessage: string) {
     apiMethod: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer 0b37c855-9fc9-4a5c-af36-d3aead1ee279'
+      'Authorization': 'Bearer 111-111-111-111'
     },
     body: {
       model: 'deepseek-v3-250324',

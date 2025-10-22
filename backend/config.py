@@ -11,7 +11,7 @@ DATA_RETENTION_DAYS = 30  # 数据保留天数
 CLEANUP_INTERVAL_HOURS = 24  # 清理任务执行间隔（小时）
 
 # 摄像头与视频配置
-CAMERA = 0
+CAMERA = 1
 VIRTUAL = 1
 FPS_DEFAULT = 30
 

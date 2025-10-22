@@ -1,6 +1,10 @@
 from openai import OpenAI
-VOLC_API_KEY = '0b37c855-9fc9-4a5c-af36-d3aead1ee279'
-VOLC_URL = 'https://ark.cn-beijing.volces.com/api/v3/'
+from dotenv import load_dotenv
+
+load_dotenv()
+
+VOLC_API_KEY = os.environ.get('VOLC_API_KEY')
+VOLC_URL = os.environ.get('VOLC_URL')
 
 def deepseek_v3_no_stream(message):
     client = OpenAI(
